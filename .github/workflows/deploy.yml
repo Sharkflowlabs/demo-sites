@@ -14,8 +14,8 @@ jobs:
         run: |
           API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
           AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
-          for p in davesdecks theworkshopedmonds alexpaintinginc uspainting restoreaze moderndentalatl moderndentalatlanta redhatpaintingatl pinepeachpainting paintsipsocialize midtownsipandpaint intownpainting fullcoveragepainting exclusivepaintteam dixonpainting bloomcoffeeco atlantagaragedoorrepair ylframing roswellbuilt tiltedhills mainsulation jblathingplastering fabworx avenidaconcrete trueanglecarpentry jpgroofing hohmannoilandplumbing loweplumbingheating dconconstruction jatile fournosbakery everpalmlandscapes bnoconstruction raconstruction rosscopainting asphaltpavingpros silchesterplumbing jeconstruction 4sisterscleaning jsamzconstruction upgraderemodeling westcoastdesignremodeling darweshconstruction alisdoggroomingsalon mj-construction; do
-            case "$p" in sharkflowlabs|sharkflowlabs-assets|orozcopainters|woodway-gta-website) echo "SKIP $p"; continue;; esac
+          for p in woodway-gta-website; do
+            case "$p" in sharkflowlabs|sharkflowlabs-assets|orozcopainters) echo "SKIP $p"; continue;; esac
             r=$(curl -s -X DELETE -H "$AUTH" "$API/$p")
             if [ "$(echo "$r" | jq .success)" != "true" ]; then
               echo "retry $p after clearing deployments: $(echo "$r" | jq -c .errors)"
