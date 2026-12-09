@@ -12,6 +12,11 @@ jobs:
         with: { node-version: 20 }
       - name: List Pages projects
         run: |
-          curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects?per_page=100" \
-            | jq -r '.result[] | "PROJ \(.name) \(.subdomain) created=\(.created_on) domains=\(.domains|join(","))"'
+          for page in 1 2 3 4 5 6 7 8 9 10; do
+            out=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects?page=$page")
+            echo "$out" | jq -c '{success, errors, result_info}'
+            n=$(echo "$out" | jq '.result|length? // 0')
+            echo "$out" | jq -r '.result[]? | "PROJ \(.name) \(.subdomain) created=\(.created_on) domains=\(.domains|join(","))"'
+            [ "$n" = "0" ] && break
+          done
