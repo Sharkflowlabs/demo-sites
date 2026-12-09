@@ -10,13 +10,28 @@ jobs:
     steps:
       - uses: actions/setup-node@v4
         with: { node-version: 20 }
-      - name: List Pages projects
+      - name: Delete demo Pages projects
         run: |
-          for page in 1 2 3 4 5 6 7 8 9 10; do
-            out=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects?page=$page")
-            echo "$out" | jq -c '{success, errors, result_info}'
-            n=$(echo "$out" | jq '.result|length? // 0')
-            echo "$out" | jq -r '.result[]? | "PROJ \(.name) \(.subdomain) created=\(.created_on) domains=\(.domains|join(","))"'
-            [ "$n" = "0" ] && break
+          API="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          AUTH="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          for p in davesdecks theworkshopedmonds alexpaintinginc uspainting restoreaze moderndentalatl moderndentalatlanta redhatpaintingatl pinepeachpainting paintsipsocialize midtownsipandpaint intownpainting fullcoveragepainting exclusivepaintteam dixonpainting bloomcoffeeco atlantagaragedoorrepair ylframing roswellbuilt tiltedhills mainsulation jblathingplastering fabworx avenidaconcrete trueanglecarpentry jpgroofing hohmannoilandplumbing loweplumbingheating dconconstruction jatile fournosbakery everpalmlandscapes bnoconstruction raconstruction rosscopainting asphaltpavingpros silchesterplumbing jeconstruction 4sisterscleaning jsamzconstruction upgraderemodeling westcoastdesignremodeling darweshconstruction alisdoggroomingsalon mj-construction; do
+            case "$p" in sharkflowlabs|sharkflowlabs-assets|orozcopainters|woodway-gta-website) echo "SKIP $p"; continue;; esac
+            r=$(curl -s -X DELETE -H "$AUTH" "$API/$p")
+            if [ "$(echo "$r" | jq .success)" != "true" ]; then
+              echo "retry $p after clearing deployments: $(echo "$r" | jq -c .errors)"
+              for i in 1 2 3 4 5 6 7 8 9 10; do
+                ids=$(curl -s -H "$AUTH" "$API/$p/deployments?per_page=25" | jq -r '.result[]?.id')
+                [ -z "$ids" ] && break
+                for d in $ids; do curl -s -X DELETE -H "$AUTH" "$API/$p/deployments/$d?force=true" >/dev/null; done
+              done
+              r=$(curl -s -X DELETE -H "$AUTH" "$API/$p")
+            fi
+            echo "DEL $p success=$(echo "$r" | jq .success) $(echo "$r" | jq -c .errors)"
+          done
+      - name: List remaining projects
+        run: |
+          for page in 1 2 3 4 5 6; do
+            curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+              "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects?page=$page" \
+              | jq -r '.result[]? | "LEFT \(.name) \(.domains|join(","))"'
           done
